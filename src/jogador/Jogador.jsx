@@ -284,6 +284,13 @@ export default function Jogador() {
           <p className="g-sub">Seus pais já receberam o relatório de hoje.</p>
         </div>
       )
+    } else if (p.ferias) {
+      cartao = (
+        <div className="g-quest g-quest-quieta">
+          <h2>Modo férias</h2>
+          <p className="g-sub">Sem missão até a volta às aulas. Bom descanso!</p>
+        </div>
+      )
     } else {
       cartao = (
         <div className="g-quest g-quest-quieta">
@@ -292,15 +299,29 @@ export default function Jogador() {
         </div>
       )
     }
-    conteudo = (
-      <>
-        <div className="g-id">
-          <AvatarImg familiaId={membro.familia_id} moldura={membro.moldura} nome={membro.nome} />
-          <div className="g-id-txt">
-            <p className="g-name">{membro.nome}</p>
-            <button type="button" className="g-mini" onClick={() => setTela('avatar')}>Avatar e avisos</button>
-          </div>
+    const identidade = (
+      <div className="g-id">
+        <AvatarImg familiaId={membro.familia_id} moldura={membro.moldura} nome={membro.nome} />
+        <div className="g-id-txt">
+          <p className="g-name">{membro.nome}</p>
+          <button type="button" className="g-mini" onClick={() => setTela('avatar')}>Avatar e avisos</button>
         </div>
+      </div>
+    )
+    // Em férias a tela inicial mostra só o saldo guardado. Missão de hoje já entregue continua aparecendo.
+    conteudo = p.ferias && !p.missao ? (
+      <>
+        {identidade}
+        <div className="g-win g-saldo-ferias">
+          <p className="g-gain">{p.saldo}</p>
+          <p className="g-sub">Robux guardados</p>
+        </div>
+        {cartao}
+        <p className="g-note">{TEXTO_GUARDADOS}</p>
+      </>
+    ) : (
+      <>
+        {identidade}
         <div className="g-stats">
           <div className="g-stat"><b>{p.saldo}</b><small>Robux guardados</small></div>
           <div className="g-stat"><b>{p.dias}</b><small>dias seguidos</small></div>

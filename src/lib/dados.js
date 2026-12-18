@@ -1,6 +1,6 @@
 // Conversa com o servidor: leitura do painel, entrega da missão, arquivos e ações dos pais.
 import { supabase } from '../api/supabase'
-import { hojeSP, somarDias } from './regras'
+import { diasDeFerias, hojeSP, somarDias } from './regras'
 import { comprimirImagem } from './comprimirImagem'
 import { normalizarLeitura } from './foto'
 
@@ -31,13 +31,17 @@ export async function carregarPainel(familiaId, agora = new Date()) {
   const tarefas = missaoHoje
     ? dadoOuErro(await supabase.from('ms_tarefas').select('*').eq('missao_id', missaoHoje.id).order('materia'))
     : []
+  const fam = dadoOuErro(familia)
+  // Modo férias: os dias de férias entram como dias sem aula, e o resto do app já sabe o que fazer com eles.
+  const ferias = diasDeFerias(fam.ferias_desde, hoje)
   return {
     hoje,
-    familia: dadoOuErro(familia),
+    familia: fam,
+    ferias: ferias.length > 0,
     membros: dadoOuErro(membros),
     grade: dadoOuErro(grade),
     horarios: dadoOuErro(horarios),
-    semAula: dadoOuErro(semAula).map((d) => d.dia),
+    semAula: [...new Set([...dadoOuErro(semAula).map((d) => d.dia), ...ferias])],
     missoes: lista,
     trocas: dadoOuErro(trocas),
     // Robux acumulam: tudo o que ganhou menos o que os pais já abateram.
@@ -141,6 +145,11 @@ export async function marcarSemAula(familiaId, dia) {
 
 export async function desmarcarSemAula(familiaId, dia) {
   return dadoOuErro(await supabase.from('ms_dias_sem_aula').delete().eq('familia_id', familiaId).eq('dia', dia))
+}
+
+// Modo férias: liga ou desliga o quadro do filho. Só os pais.
+export async function definirFerias(familiaId, ligar) {
+  return dadoOuErro(await supabase.rpc('ms_definir_ferias', { p_familia: familiaId, p_ligar: ligar }))
 }
 
 // App Android: quem chama o jogador é o alarme do celular. Sem isto, o aviso do navegador sairia em dobro.

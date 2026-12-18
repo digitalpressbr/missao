@@ -48,6 +48,7 @@ export function usarPainel(familiaId) {
       hora,
       horario,
       letivo,
+      ferias: Boolean(painel.ferias),
       missao,
       filho,
       aluno: filho?.tratamento || filho?.nome || 'o aluno',

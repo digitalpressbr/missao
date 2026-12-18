@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { PERGUNTAS } from '../jogador/missaoEstado'
-import { abaterRobux, conferirTarefa, desfazerAbatimento, desmarcarSemAula, linkAssinado, marcarSemAula, mensagemAbatimento } from '../lib/dados'
+import { abaterRobux, conferirTarefa, definirFerias, desfazerAbatimento, desmarcarSemAula, linkAssinado, marcarSemAula, mensagemAbatimento } from '../lib/dados'
 import { dataExtenso, diaSemana } from '../lib/regras'
 import { resumoDaSemana, resumoDoDia } from './dadosPais'
 
@@ -66,7 +66,7 @@ export function Hoje({ p, aoRapido }) {
     entregue: ['tag-ok', `Entregue às ${r.hora}`],
     parcial: ['tag-warn', `Entregue às ${r.hora}, falta a foto`],
     'sem-resposta': ['tag-warn', 'Sem resposta hoje'],
-    'sem-aula': ['tag-idle', 'Sem aula hoje'],
+    'sem-aula': ['tag-idle', p.ferias ? 'Modo férias' : 'Sem aula hoje'],
   }
   const [classe, rotulo] = etiquetas[r.situacao]
 
@@ -108,8 +108,10 @@ export function Hoje({ p, aoRapido }) {
 
       {r.situacao === 'sem-aula' && (
         <>
-          <div className="vazio"><p>Hoje não tem missão.</p></div>
-          {marcadoSemAula && diaSemana(p.hoje) <= 5 && (
+          <div className="vazio"><p>{p.ferias
+            ? `${maiuscula(p.aluno)} está de férias. Sem missão e sem aviso até a volta às aulas. Os Robux guardados continuam na aba Semana.`
+            : 'Hoje não tem missão.'}</p></div>
+          {!p.ferias && marcadoSemAula && diaSemana(p.hoje) <= 5 && (
             <button type="button" className="btn btn-ghost btn-small" disabled={ocupado} onClick={() => agir(() => desmarcarSemAula(p.painel.familia.id, p.hoje))}>Desfazer: hoje tem aula</button>
           )}
         </>
@@ -160,7 +162,54 @@ export function Hoje({ p, aoRapido }) {
           <p className="note">Missão entregue. Pode liberar o jogo no controle de pais do celular {p.dele}.</p>
         </>
       )}
+      <ModoFerias p={p} />
     </>
+  )
+}
+
+// Liga e desliga o modo férias do filho. Em férias não tem missão, aviso nem chamada; o saldo de Robux fica como está.
+function ModoFerias({ p }) {
+  const [confirmando, setConfirmando] = useState(false)
+  const [ocupado, setOcupado] = useState(false)
+  const [erro, setErro] = useState('')
+  const ligar = !p.ferias
+  const desde = p.painel.familia.ferias_desde
+
+  async function mudar() {
+    setOcupado(true)
+    setErro('')
+    try {
+      await definirFerias(p.painel.familia.id, ligar)
+      setConfirmando(false)
+      await p.recarregar()
+    } catch {
+      setErro('Não consegui mudar. Tente de novo.')
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  if (!confirmando) {
+    return (
+      <>
+        {!ligar && desde && <p className="sub">Férias desde {dataExtenso(desde)}.</p>}
+        <button type="button" className="btn btn-ghost btn-small" onClick={() => setConfirmando(true)}>
+          {ligar ? 'Começaram as férias' : 'Voltaram as aulas'}
+        </button>
+      </>
+    )
+  }
+  return (
+    <div className="cartao">
+      <p>{ligar
+        ? `Colocar ${p.aluno} em modo férias? As missões e os avisos param até você religar. Os Robux guardados continuam.`
+        : `Religar as missões de ${p.aluno}? Os avisos voltam no próximo dia de aula.`}</p>
+      <div className="linha">
+        <button type="button" className="btn btn-small" disabled={ocupado} onClick={mudar}>Confirmar</button>
+        <button type="button" className="btn btn-small btn-ghost" disabled={ocupado} onClick={() => setConfirmando(false)}>Voltar</button>
+      </div>
+      {erro && <p className="sub" role="alert">{erro}</p>}
+    </div>
   )
 }
 

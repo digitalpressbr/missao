@@ -50,6 +50,20 @@ export function ehDiaLetivo(dia, semAula = []) {
   return diaSemana(dia) <= 5 && !semAula.includes(dia)
 }
 
+// Modo férias: o quadro fica parado desde `desde` até os pais religarem.
+export function emFerias(desde, hoje) {
+  return Boolean(desde) && hoje >= desde
+}
+
+// Em férias, todo dia desde o começo até `adiante` dias à frente conta como dia sem aula.
+export function diasDeFerias(desde, hoje, adiante = 62) {
+  if (!emFerias(desde, hoje)) return []
+  const dias = []
+  const fim = somarDias(hoje, adiante)
+  for (let dia = desde; dia <= fim; dia = somarDias(dia, 1)) dias.push(dia)
+  return dias
+}
+
 // 'terça, 10/11'
 export function dataExtenso(dia) {
   const [, mes, d] = dia.split('-')

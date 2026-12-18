@@ -151,6 +151,20 @@ describe('tarefa anotada no livro: onde, páginas e prazo', () => {
     expect(r.proximosDiasLetivos('2026-11-11', ['2026-11-13'], 4)).toEqual(['2026-11-12', '2026-11-16', '2026-11-17', '2026-11-18'])
     expect(r.diaCurto('2026-11-12')).toBe('qui 12/11')
   })
+  it('modo férias: todo dia desde o começo vira dia sem aula, sem chamada e sem quebrar a sequência', () => {
+    expect(r.emFerias(null, '2026-12-18')).toBe(false)
+    expect(r.emFerias('2026-12-21', '2026-12-18')).toBe(false)
+    expect(r.emFerias('2026-12-18', '2026-12-18')).toBe(true)
+    expect(r.diasDeFerias(null, '2026-12-18')).toEqual([])
+    const dias = r.diasDeFerias('2026-12-18', '2026-12-22', 3)
+    expect(dias).toEqual(['2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25'])
+    expect(r.ehDiaLetivo('2026-12-21', dias)).toBe(false)
+    expect(r.proximosDiasLetivos('2026-12-22', r.diasDeFerias('2026-12-18', '2026-12-22'))).toEqual([])
+    // Entregou 5 dias seguidos antes das férias: um mês depois a sequência e o escudo continuam.
+    const entregues = ['2026-12-11', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17']
+    expect(r.sequencia(entregues, r.diasDeFerias('2026-12-18', '2027-01-20'), '2027-01-20')).toEqual({ dias: 5, escudos: 1 })
+    expect(r.avisosDevidos({ horario: { libera: '13:15', bonus_ate: '13:30' }, hora: '13:20', letivo: false, missao: null, enviados: [] })).toEqual([])
+  })
   it('selo de cada tarefa: sem página e sem texto é dúvida', () => {
     const missao = { nao_lembro: false, respostas: {} }
     expect(r.seloDaTarefa(missao, { paginas: '45' })).toBe('completo')
